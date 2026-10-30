@@ -20,13 +20,15 @@ description: >-
 # sashiko: submitting patches for bot review and retrieving the results
 
 Sashiko is an agentic LLM-based kernel patch reviewer.  It
-monitors lore mailing lists for new submissions, produces an
-inline-style review per patch with the
-`gemini-3.1-pro-preview` model by default, stores results in
-a backend database, and optionally emails the review out.
-Self-reported detection rate is 53.6% of known-buggy commits
-at roughly 20% false positives, so treat output as a
-hint-generator rather than a verdict.
+monitors lore mailing lists over NNTP for new submissions,
+produces an inline-style review per patch with whatever
+model the instance's `Settings.toml` `[ai]` block names
+(the upstream tree ships `gemini-4-argon`; the model shows
+up in the response as `model_name`), stores results in a
+backend database, and optionally emails the review out.
+The upstream README reports 67.3% detection of known-buggy
+commits at a false-positive rate under 20%, so treat output
+as a hint-generator rather than a verdict.
 
 ## CRITICAL: Do not propagate sashiko claims unverified
 
@@ -96,7 +98,7 @@ a query parameter.
 ```
 {
   "message_id": "...",
-  "model_name": "gemini-3.1-pro-preview",
+  "model_name": "<the instance's configured model>",
   "patches": [
     { "id": <int>, "part_index": <1..N>,
       "status": null|"Reviewed"|"Embargoed"|"Failed"|"Skipped"|
