@@ -10,8 +10,9 @@ description: >-
   path.  Load it also to submit a patch or series to a
   sashiko instance for review, or when a submit reports
   success but no patchset appears, a series shows up as
-  several Incomplete patchsets instead of one, or the
-  server answers 403.  Prefer
+  several Incomplete patchsets instead of one, the
+  server answers 403, or a patchset reads "Embargoed" with
+  an empty reviews list.  Prefer
   over b4 and kreview when the review source is an LLM bot
   rather than a human reviewer.
 ---
@@ -93,7 +94,7 @@ a query parameter.
   "model_name": "gemini-3.1-pro-preview",
   "patches": [
     { "id": <int>, "part_index": <1..N>,
-      "status": "Reviewed"|"In Review"|null,
+      "status": "Reviewed"|"Embargoed"|"In Review"|null,
       "message_id": "...", "subject": "..." },
     ...
   ],
@@ -110,8 +111,12 @@ a query parameter.
   "total_parts": <int>,
   "received_parts": <int: cover letters never count toward this>,
   "status": <patchset-level: "Incomplete"|"Pending"|"In Review"|
-             "Reviewed"|"Failed"|"Failed To Apply"|"Cancelled"|
-             "Skipped">,
+             "Reviewed"|"Embargoed"|"Failed"|"Failed To Apply"|
+             "Cancelled"|"Skipped">,
+  "embargo_until": <unix seconds, or null when no embargo applies;
+                    status reads "Embargoed" while this is in the future>,
+  "can_view_embargoed": <bool: this caller sees reviews[] despite the mask>,
+  "can_release_embargo": <bool: this caller may lift the embargo early>,
   "failed_reason": <string when status is a failure state, else null>,
   "baseline_logs": <string: the baselines tried, when apply failed; else null>,
   "baseline": <baseline ref applied onto, or null>
@@ -134,7 +139,7 @@ MSGID='20260422-case-sensitivity-v9-0-be023cc070e2@oracle.com'
 curl -fsSG --data-urlencode "id=$MSGID" \
   https://sashiko.dev/api/patchset | \
   python3 -c '
-import json, sys, collections
+import json, sys, collections, time
 d = json.load(sys.stdin)
 parts = {p["id"]: p for p in d.get("patches", [])}
 reviews = d.get("reviews", [])
@@ -150,6 +155,15 @@ if pstatus in ("Failed", "Failed To Apply"):
 elif pstatus in ("Cancelled", "Skipped"):
     print(f"terminal: patchset status {pstatus!r}; no review will be produced")
     sys.exit(0)
+elif pstatus == "Embargoed":
+    until = d.get("embargo_until")
+    when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(until)) if until else "?"
+    print(f"ingested, embargoed, findings withheld until {when} "
+          f"(embargo_until={until})")
+    if not reviews:
+        sys.exit(0)
+    print(f"NOTE: {len(reviews)} review(s) visible to this caller despite the embargo:")
+    # fall through to print them below
 elif not reviews:
     statuses = collections.Counter(p.get("status") for p in parts.values())
     print(f"patchset status {pstatus!r}; no reviews yet; "
@@ -475,7 +489,7 @@ A patchset-level `status` of `"Failed To Apply"` means sashiko
 ingested the series but could not construct a baseline to apply
 it onto: `reviews[]` is empty and no findings exist. This state
 is distinct from not-ingested (404), pending (`Pending` or
-`In Review`), and clean -- where "clean" means `status`
+`In Review`), embargoed (below), and clean -- where "clean" means `status`
 `"Reviewed"` with a populated `reviews[]` carrying zero flagged
 issues. Read `failed_reason` for the cause and `baseline_logs`
 for the baselines tried (often the `Fixes:` commit, then
@@ -491,6 +505,34 @@ The terminal statuses `"Cancelled"` (review cancelled) and
 `"Skipped"` (sashiko declined the series) likewise never become
 clean: they produce no further findings, so report the status
 rather than advising a re-poll.
+
+A patchset-level `status` of `"Embargoed"` is a mask, not a
+review state. The stored status is `"Reviewed"`; while
+`embargo_until` lies in the future, sashiko reports
+`"Embargoed"` to a caller without maintainer standing on the
+series and empties `reviews[]`; `failed_reason` is null. The
+same mask applies to each `patches[].status`. The embargo
+comes from the mailing list's `embargo_hours` (typically a
+day) and holds back findings so the subsystem's maintainers
+see them first. A review that completes with zero findings is
+released by a worker that runs every few seconds, so a
+patchset that still reads `"Embargoed"` more than a minute
+after its last part finished has findings waiting behind the
+mask. Report the
+recipe's line as printed, with its release time as a date and
+time rather than an epoch integer -- never "clean," and never
+"no review found" or "pending." The unauthenticated public
+API never has standing, but a token-bearing call to a private
+instance can: the response then carries `can_view_embargoed:
+true` and a populated `reviews[]` under the same
+`"Embargoed"` status, and the recipe prints those reviews.
+Unlike the terminal statuses, this one clears on its own when
+`embargo_until` passes, or earlier if a maintainer releases
+it. That wait is hours, not minutes: do not start a polling
+loop for it. Give the user the release time and stop; the
+lookup is a single curl when they come back. A private
+instance with no embargo policy returns `"Reviewed"` and the
+full `reviews[]` for the same series.
 
 ## Privacy
 
