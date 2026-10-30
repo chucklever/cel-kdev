@@ -43,13 +43,19 @@ delegate a verification to a subagent (see "Delegating the
 work" below for why).
 
 A finding may ground itself in a named rule (`SUNRPC-RDMA-004`,
-`RCU-001`).  Never call one fabricated from memory: the rule
-families are real, they are not unique to SUNRPC, and they are
-greppable in a local checkout of the `masoncl/review-prompts`
-guide set at `$HOME/src/review-prompts/kernel/subsystem/`.  If
-that directory is absent, say "I cannot locate the rule guides"
-rather than treating every cited ID as ungrounded.  A rule you
-do not recognize is not a rule that does not exist.
+`RCU-001`).  Those IDs come from the `masoncl/review-prompts`
+guide set, which sashiko ran on at launch.  Sashiko 0.6 ships
+its own prompts instead (per-subsystem maintainer notes and
+code notes under `projects/linux/prompts/` in its tree), and
+those carry no numbered rules, so a current review usually
+cites none.  An ID that does appear came from a review run
+against the guides, so never call one fabricated from memory:
+the rule families are real, they are not unique to SUNRPC,
+and they are greppable in a local checkout of the guides at
+`$HOME/src/review-prompts/kernel/subsystem/`.  If that
+directory is absent, say "I cannot locate the rule guides"
+rather than treating every cited ID as ungrounded.  A rule
+you do not recognize is not a rule that does not exist.
 [references/rule-ids.md](references/rule-ids.md) carries the
 grep, the retry that tells formatting drift from a missing rule,
 and the wording for each outcome.

@@ -4,11 +4,15 @@ Loaded from the sashiko skill, when a finding cites a named
 rule.  The verify-and-label rule these citations sit under is
 "Do not propagate sashiko claims unverified" in `SKILL.md`.
 
-Sashiko grounds some findings in named rules (e.g.
-`SUNRPC-RDMA-004`, `SUNRPC-GSS-007`).  The SUNRPC rule
+A review run against the `masoncl/review-prompts` guides
+grounds some findings in named rules (e.g.
+`SUNRPC-RDMA-004`, `SUNRPC-GSS-007`).  Sashiko's own in-tree
+prompts, which replaced those guides in 0.6, define no such
+IDs, so a review from a current instance rarely cites one;
+when one does, the guides are where to look.  The SUNRPC rule
 families are real and defined in
 `~/src/review-prompts/kernel/subsystem/sunrpc.md` (a local
-checkout of the `masoncl/review-prompts` guide set):
+checkout of the guide set):
 `SUNRPC-CORE-NNN`, `SUNRPC-RDMA-NNN`, `SUNRPC-GSS-NNN`, and
 `SUNRPC-SOCK-NNN`.  The numbered-ID convention is not unique
 to SUNRPC -- other guides carry their own (e.g. `RCU-001`,
