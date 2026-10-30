@@ -329,7 +329,7 @@ landed" in references/submitting.md), not the URL.
 | `sashiko-cli status` | Daemon status and aggregate counts |
 | `sashiko-cli submit <input>` | Queue a patch for review. Only `--type mbox` ships patch content; the commit and range forms send a bare ref the daemon resolves in *its own* clone, so they review something else without failing. For a lore thread, `--type thread` with a bare Message-Id (not a URL). See "Submitting a patch" |
 | `sashiko-cli local [<input>]` | Run a one-shot review in the local tree without enqueuing (defaults to `HEAD`).  Ignores `--server`; it cannot target a remote instance.  The review is a full LLM pass that routinely outruns a foreground shell call, and its stdout is the only copy of the result -- nothing is stored, so a timed-out run forfeits the paid review.  Always start it with the shell tool's background mode (`run_in_background`), never a shell `&` or a raised foreground timeout, with output redirected to a file outside the repo (the session scratchpad, when one is provided), and read that file when the run exits |
-| `sashiko review [<input>]` | One-shot review from the `sashiko` binary itself, no daemon and no enqueuing (defaults to `HEAD`).  The same LLM pass and the same background rule as `sashiko-cli local`.  Takes no `--server`.  Reads the tree you are sitting in rather than a worktree; see below |
+| `sashiko review [<input>]` | One-shot review from the `sashiko` binary itself, no daemon and no enqueuing (defaults to `HEAD`).  The same LLM pass and the same background rule as `sashiko-cli local`.  Takes no `--server`.  Reads committed history from the tree you are sitting in rather than a worktree; see below |
 | `sashiko-cli rerun <id>` | Re-review a completed patchset |
 | `sashiko-cli cancel <id>` | Cancel a `Pending` or `Incomplete` review.  Writes to a shared instance and cannot be undone -- confirm with the user first |
 
@@ -341,13 +341,16 @@ reviewed commits out into a throwaway worktree
 removed when the run ends); the checkout you are sitting in,
 its branch, and `refs/stacks/<branch>` are untouched.
 `sashiko review` creates no worktree at all: it reads the
-current tree in place and never moves HEAD, so whatever is
-uncommitted is what gets reviewed.  It prints a WARNING when
-the tree is dirty and asks `[y/N]` only when stdin is a
-terminal; under the shell tool's background mode there is
-no terminal, so it warns and proceeds.  Run `git status
---porcelain` first; if anything prints, refresh, commit, or
-stash it before starting the run.  The `sashiko-cli local`
+named commits with `git show` from the repository you are
+sitting in and never moves HEAD.  Uncommitted edits are not
+reviewed, so a fix left in the worktree is a fix the review
+never sees.  It prints a WARNING to that effect when the
+tree is dirty and asks `[y/N]` only when stdin is a terminal
+and `--agent` is not set; under the shell tool's background
+mode there is no terminal, so it warns and proceeds.  Run
+`git status --porcelain` first; if anything prints, refresh
+it into the patch (or commit it) before starting the run, so
+the review covers the code you mean.  The `sashiko-cli local`
 worktree goes under `$TMPDIR` (default `/tmp`), and a kernel
 checkout is larger than a stock tmpfs `/tmp`: "unable to
 write file ..." with `exit=3` is that overflow, not a patch
