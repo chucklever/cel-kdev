@@ -378,8 +378,8 @@ daemon's own tree all exit 0.  Read
 [references/submitting.md](references/submitting.md) before
 the first `sashiko-cli submit`.  It carries the header
 recipes for a single patch and for a series, which `--type`
-each input form selects, the write-access gate and the two
-ways through it, the poll that confirms a submit landed, and
+each input form selects, the write-access gate and the token
+that passes it, the poll that confirms a submit landed, and
 the `received_parts` check that catches a fragmented series.
 
 ## Email delivery policy

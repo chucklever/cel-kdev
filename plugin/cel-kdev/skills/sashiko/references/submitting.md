@@ -162,46 +162,50 @@ sashiko-cli --server <url> submit --type mbox \
 ```
 
 **A remote instance may reject writes.**  `submit`, `rerun`,
-and `cancel` require a loopback source address or a daemon
-started with `--enable-unsafe-all-submit`.  The 403 carries
-no body, and read endpoints stay ungated, so an instance
-that answers `/api/stats` can still refuse a submission.
-Test the gate rather than assume it: try the direct submit
-first and fall back to the tunnel below on a 403.  The 403
-is loud and costs one command; a tunnel set up for a daemon
-that already accepts LAN writes is silent overhead.  A 0.3.2
-instance took a direct submit from an ordinary LAN host with
-no flag and no tunnel.
+and `cancel` are gated on a bearer token, not on where the
+request comes from: the daemon ignores the source address,
+so a loopback tunnel to the host changes nothing.  Read
+endpoints stay ungated, so an instance that answers
+`/api/stats` can still refuse a submission.  The `submit`
+403 carries no body; `rerun` and `cancel` return a one-line
+reason.
+
+The token that passes the gate is the daemon's local
+operator token.  On every start the daemon writes a random
+secret to `.sashiko-local-token` beside its database file,
+readable only by its own user, and that token grants
+`ingest`, `cancel`, and `review`.  When sashiko-cli runs on
+the daemon host with the same `Settings.toml`, it reads that
+file itself and sends the token on every call; nothing to
+pass.  From any other host, read the file on the daemon host
+and pass its contents as `--token <secret>` or
+`SASHIKO_API_TOKEN=<secret>`.  Getting the token needs shell
+access on the daemon host, the same access the old loopback
+tunnel needed.  Do not reach for `sashiko-cli token create`:
+the token it mints carries bug access only and is refused for
+`submit`, `rerun`, and `cancel` outright.
+
+The other way through is a signed-in identity listed in the
+daemon's `[server.acl]` `ingest` list (`cancel` and `review`
+for the other two).  Every list is empty by default, so an
+unlisted address gets nothing however it signed in, and
+sashiko-cli has no sign-in command, so this path is for the
+web UI.  A daemon started with `--enable-unsafe-all-submit`
+accepts every caller, which removes the only access control
+on queueing for every client.  That is the user's call: ask
+before proposing it, and only for a trusted LAN.
+
+A 403 that survives a correct token is the separate
+`read_only` check (daemon started with `--no-api`), which
+fires first and leaves reads working.  Nothing client-side
+clears it.
 
 The public `https://sashiko.dev` deployment is not a submit
-target.  It runs without that flag, and the tunnel below
-needs shell access on the host, so neither way through is
-open.  It ingests from the lore lists it tracks; a review
-there means posting the series to one of them.  Everything
-here is for a private instance you or the user runs.
-
-On a 403, tunnel rather than reconfigure.  It touches nothing on the
-host, and it doubles as the diagnostic: both gates return a
-bare 403, so a 403 that survives the tunnel is the separate
-`read_only` check (daemon started with `--no-api`), which
-fires first and leaves reads working.  Submit to
-`http://127.0.0.1:18080`, which arrives from loopback, and
-tear the tunnel down after:
-
-```bash
-ssh -f -N -o ExitOnForwardFailure=yes -M -S /tmp/sashiko-tun \
-    -L 18080:127.0.0.1:8080 <host>
-# ... submit ...
-ssh -S /tmp/sashiko-tun -O exit <host>
-```
-
-`ExitOnForwardFailure=yes` turns a busy local port into a
-non-zero exit; without it `-f` backgrounds a tunnel that
-forwards nothing.  Restarting the daemon with
-`--enable-unsafe-all-submit` is the other way through, but it
-removes the only access control on queueing for every client.
-That is the user's call: ask before proposing it, and only
-for a trusted LAN.
+target: its token file is not yours to read, and its ACL does
+not list you.  It ingests from the lore lists it tracks; a
+review there means posting the series to one of them.
+Everything here is for a private instance you or the user
+runs.
 
 **`sashiko-cli local` does not target a remote instance.**
 Its server-vs-local decision probes `server.host:port` from
