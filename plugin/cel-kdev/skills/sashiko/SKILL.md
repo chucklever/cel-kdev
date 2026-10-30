@@ -99,7 +99,8 @@ a query parameter.
   "model_name": "gemini-3.1-pro-preview",
   "patches": [
     { "id": <int>, "part_index": <1..N>,
-      "status": "Reviewed"|"Embargoed"|"In Review"|null,
+      "status": null|"Reviewed"|"Embargoed"|"Failed"|"Skipped"|
+                "Cancelled"|"Pending" (null until the part's review ends),
       "message_id": "...", "subject": "..." },
     ...
   ],
@@ -115,9 +116,9 @@ a query parameter.
   "id": <int: numeric patchset id -- what `cancel` takes>,
   "total_parts": <int>,
   "received_parts": <int: cover letters never count toward this>,
-  "status": <patchset-level: "Incomplete"|"Pending"|"In Review"|
-             "Reviewed"|"Embargoed"|"Failed"|"Failed To Apply"|
-             "Cancelled"|"Skipped">,
+  "status": <patchset-level: "Fetching"|"Incomplete"|"Pending"|
+             "In Review"|"Reviewed"|"Embargoed"|"Failed"|
+             "Failed To Apply"|"Cancelled"|"Skipped">,
   "embargo_until": <unix seconds, or null when no embargo applies;
                     status reads "Embargoed" while this is in the future>,
   "can_view_embargoed": <bool: this caller sees reviews[] despite the mask>,
@@ -477,10 +478,15 @@ the `Closes:` URL forms and the `Suggested-by:` variant.
 
 ## Monitoring progress
 
-Per-part `status` transitions: `null` -> `"In Review"` ->
-`"Reviewed"`.  For a freshly sent series it is normal for
-most parts to remain `"In Review"` for hours.  Poll
-`/api/patchset?id=<msgid>` rather than the web UI.
+A part's `status` is `null` until its review ends, then
+`"Reviewed"` (or `"Failed"`, `"Skipped"`, `"Cancelled"`);
+nothing writes `"In Review"` to a part.  Progress shows at
+the patchset level: `"Fetching"` while a remote or thread
+submit is still being pulled, `"Pending"` once queued, then
+`"In Review"`.  For a freshly sent series it is normal for
+the patchset to sit in `"In Review"` with every part `null`
+for hours.  Poll `/api/patchset?id=<msgid>` rather than the
+web UI.
 
 A patchset-level `status` of `"Incomplete"` means the daemon is
 still waiting for parts of the series.  Compare `received_parts`
@@ -501,8 +507,8 @@ confirm with the user first.
 A patchset-level `status` of `"Failed To Apply"` means sashiko
 ingested the series but could not construct a baseline to apply
 it onto: `reviews[]` is empty and no findings exist. This state
-is distinct from not-ingested (404), pending (`Pending` or
-`In Review`), embargoed (below), and clean -- where "clean" means `status`
+is distinct from not-ingested (404), pending (`Fetching`,
+`Pending`, or `In Review`), embargoed (below), and clean -- where "clean" means `status`
 `"Reviewed"` with a populated `reviews[]` carrying zero flagged
 issues. Read `failed_reason` for the cause and `baseline_logs`
 for the baselines tried (often the `Fixes:` commit, then
@@ -523,8 +529,9 @@ A patchset-level `status` of `"Embargoed"` is a mask, not a
 review state. The stored status is `"Reviewed"`; while
 `embargo_until` lies in the future, sashiko reports
 `"Embargoed"` to a caller without maintainer standing on the
-series and empties `reviews[]`; `failed_reason` is null. The
-same mask applies to each `patches[].status`. The embargo
+series and empties `reviews[]`. The same mask applies to
+each `patches[].status`; `failed_reason` passes through
+unmasked. The embargo
 comes from `embargo_hours` in that same policy file: the
 lowest value among the matched list blocks wins, preferring
 a block whose `subject_prefixes` match, and the `[defaults]`
