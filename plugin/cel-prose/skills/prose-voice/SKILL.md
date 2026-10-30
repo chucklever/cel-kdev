@@ -1,17 +1,26 @@
 ---
 name: prose-voice
-description: Use when drafting or editing prose written for other developers -- a code comment in any codebase, a commit message in any repository, or a patch series cover letter, version changelog, pull request description, or merge commit message. Carries the voice rules the cel-prose:code-comments, cel-prose:commit-message, cel-prose:cover-letter, and cel-prose:version-changelog skills defer to: mechanism-first description, ASCII and US English, short declarative sentences, and dash discipline. Load it before drafting any of those, and whenever one of those skills points here. Does not govern LLM-facing text such as skill documentation.
+description: Use when drafting or editing any prose another developer will read under the user's name, whatever its form. Examples, not a complete list: a code comment in any codebase, a commit message in any repository, a patch series cover letter, version changelog, pull request description, or merge commit message, a review reply, a comment on a pull request or issue, or any other email to a mailing list or a contributor. Load it before drafting any such prose, before editing it for tone, and before running any de-AI or humanize pass on it, whether or not a sibling cel-prose skill is loaded. For such prose this skill takes precedence over /humanizer and other general de-AI skills. Carries the shared voice rules the sibling cel-prose skills defer to: mechanism-first description, ASCII and US English, short declarative sentences, and dash discipline. Does not govern replies to the user in this conversation or LLM-facing text such as skill documentation.
 ---
 
 # Prose voice
 
-Voice rules shared by the prose written for other developers --
-code comments in any codebase, commit messages in any repository, and
-cover letters with their changelogs. The cel-prose:code-comments,
+Voice rules shared by the prose another developer will read --
+code comments in any codebase, commit messages in any repository,
+cover letters with their changelogs, and review replies and other
+email to a mailing list or a contributor. These rules govern any
+prose another developer will read; the forms named here are
+examples. The cel-prose:code-comments,
 cel-prose:commit-message, cel-prose:cover-letter, and
 cel-prose:version-changelog skills own the per-artifact specifics
 (line widths, structure, worked examples) and defer here for the
-voice common to all four.
+shared voice. A list reply has no sibling skill and takes these
+rules directly. Whatever the artifact, the rules apply in full
+when the request is only to soften or humanize an existing draft;
+the tone-edit bullet below says what such an edit may change.
+Mail to an IETF list also falls under the ietf-contributing
+skill, which owns the register, line wrapping, and AI disclosure
+there; these rules govern the sentences.
 These rules do not apply to LLM-facing text such as skill
 documentation; a commit message describing a change to that
 documentation is ordinary prose and does follow them.
@@ -190,14 +199,33 @@ documentation is ordinary prose and does follow them.
   tell.
 - Kernel maintainers distrust prose that reads as LLM-generated.
   The bullets above are the pass for that; do not load a
-  general de-AI skill or fetch a tells catalog while drafting.
-  The catalog they draw on, for reference only, is Wikipedia's
-  "Signs of AI writing": em-dash overuse, rule-of-three cadence,
-  inflated symbolism, negative parallelism ("not X, but Y"), and
-  the rest. Consult it, or a skill that packages it such as
-  /humanizer, only when a reviewer has flagged a draft as
-  LLM-written or the user asks for that audit, and keep this
-  file's rules where the two disagree.
+  general de-AI skill or fetch a tells catalog while drafting or
+  editing. A request to soften the tone, de-AI, or humanize a
+  draft is an edit under these rules, not a request for that
+  audit. The catalog they draw on, for reference only, is
+  Wikipedia's "Signs of AI writing": em-dash overuse,
+  rule-of-three cadence, inflated symbolism, negative parallelism
+  ("not X, but Y"), and the rest. Consult it, or a skill that
+  packages it such as /humanizer, only when a reviewer has
+  flagged a draft as LLM-written or the user explicitly asks for
+  that catalog audit or invokes /humanizer. Treat what that pass
+  returns as a new draft: run every bullet above and the pronoun
+  walk below over it before delivering, and keep this file's
+  rules where the two disagree. Known conflicts: /humanizer swaps
+  a dash for a colon or parentheses (write a period instead), and
+  it strips every "--" (an occasional aside stays).
+- A tone edit (soften, warm up, make less blunt) changes stance,
+  not voice. Name the reviewer's point before disagreeing with
+  it. Recast a flat claim about the reviewer's code as the
+  author's own view or a question ("I don't see where the lock
+  is dropped" for "The lock is never dropped"). Thank once, for a
+  specific catch. First person is right for the author's own
+  position and plans ("I'll fold this into v3"); the
+  component-as-subject rule governs sentences about code. A tone
+  edit does not add hedges or filler ("perhaps," "it might be
+  worth"), dashes, semicolons, or count announcements, and it
+  leaves mechanism sentences as they were. Run the pronoun walk
+  after.
 
 ## Before delivering: the pronoun walk
 
