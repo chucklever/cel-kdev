@@ -522,10 +522,16 @@ is distinct from not-ingested (404), pending (`Fetching`,
 `Pending`, or `In Review`), embargoed (below), and clean -- where "clean" means `status`
 `"Reviewed"` with a populated `reviews[]` carrying zero flagged
 issues. Read `failed_reason` for the cause and `baseline_logs`
-for the baselines tried (often the `Fixes:` commit, then
-`cel/HEAD`, `linux-next/HEAD`, `HEAD`); it is typical for a fix
-that depends on an unmerged series whose base is not a public
-ref. Report it as "ingested, failed to apply, no findings" --
+for the baselines tried, in order: a `base-commit:` trailer in
+the cover or patch, a tree or version tag in the subject, a
+subsystem branch guessed from the touched files (the mm
+branches, say), the instance's configured
+`[[git.custom_remotes]]`, linux-next, then mainline master.
+A `Fixes:` commit is never tried. The state is typical for a
+fix that depends on an unmerged series whose base is not a
+public ref; a `base-commit:` trailer naming a public commit
+is the one input the submitter controls. Report it as
+"ingested, failed to apply, no findings" --
 never "clean." The sibling status `"Failed"` (the review errored
 out) is likewise not "clean": report the status and its
 `failed_reason`. Unlike `"Failed To Apply"`, a `"Failed"` run can
