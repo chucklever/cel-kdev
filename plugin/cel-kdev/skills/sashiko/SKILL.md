@@ -314,10 +314,11 @@ loads into context, so nothing sets it in the shell.  Once
 the user gives a URL, suggest recording it there in that
 form, without a trailing slash.  Do not suggest a
 `Settings.toml` `[server]` section for this: `sashiko-cli
-local` probes that file in the current directory to decide
-whether to submit instead of reviewing locally (see
-references/submitting.md), so setting it changes that
-command's behavior.
+local` probes that section of the resolved settings file
+(`$SASHIKO_CONFIG`, `./Settings.toml`, or
+`~/.config/sashiko.toml`) to decide whether to submit
+instead of reviewing locally (see references/submitting.md),
+so setting it changes that command's behavior.
 
 Give the URL as scheme, host, and port with no trailing
 slash: `http://host:8080`, never `http://host:8080/`.  No
@@ -363,18 +364,26 @@ mode there is no terminal, so it warns and proceeds.  Run
 `git status --porcelain` first; if anything prints, refresh
 it into the patch (or commit it) before starting the run, so
 the review covers the code you mean.  The `sashiko-cli local`
-worktree goes under `$TMPDIR` (default `/tmp`), and a kernel
-checkout is larger than a stock tmpfs `/tmp`: "unable to
-write file ..." with `exit=3` is that overflow, not a patch
-failure.  `sashiko-cli local` takes no worktree-directory
-flag, so set `TMPDIR` on every invocation to an on-disk
-directory that already exists (the shell tool resets the
-environment between calls, so an `export` in one call does
-not reach the next).  `--force-local` skips the
-`Settings.toml` server probe described above, so the run
-stays local even where a daemon is reachable:
+worktree goes under `review.worktree_dir` from the settings
+file when that is set, else under `$TMPDIR` (default
+`/tmp`), and a kernel checkout is larger than a stock tmpfs
+`/tmp`: "unable to write file ..." with `exit=3` is that
+overflow, not a patch failure.  `sashiko-cli local` takes no
+worktree-directory flag, so either set `worktree_dir` in the
+settings file or set `TMPDIR` on every invocation to an
+on-disk directory that already exists (the shell tool resets
+the environment between calls, so an `export` in one call
+does not reach the next).  `--force-local` skips the
+settings-file server probe described above, so the run stays
+local even where a daemon is reachable:
 
     mkdir -p $HOME/tmp && TMPDIR=$HOME/tmp sashiko-cli local --force-local HEAD
+
+Read the exit status as a verdict, not a health check: 0 is
+a review with no high or critical finding, 1 is a completed
+review that reported one, and only 3 is an error.  A
+non-zero exit with a full report on stdout is the review
+working as designed.
 
 When a numeric patchset id appears in user input (e.g.,
 "run `sashiko-cli show 10`"), it refers to the local

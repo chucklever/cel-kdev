@@ -209,18 +209,24 @@ runs.
 
 **`sashiko-cli local` does not target a remote instance.**
 Its server-vs-local decision probes `server.host:port` from
-a `Settings.toml` in the *current directory*, ignoring
-`--server` throughout.  `~/.config/sashiko.toml` is not
-consulted for the server; it configures the local review
-worker.  The submit it builds then passes a local
+the settings file, ignoring `--server` throughout.  Every
+sashiko command, the daemon included, resolves that file the
+same way: `$SASHIKO_CONFIG` if set, else `Settings.toml` in
+the current directory, else `~/.config/sashiko.toml` (under
+`$XDG_CONFIG_HOME` when that is set).  So a `[server]` block
+in the user config file steers `local` just as a cwd
+`Settings.toml` does.  `--force-local` and `--agent` both
+skip the probe.  The submit it builds then passes a local
 filesystem *path* the remote daemon cannot resolve.  Run
-where no `Settings.toml` configures a server, it reviews
+where no settings file configures a server, it reviews
 locally and says nothing about it.  Use `submit --type mbox`.
 Every other subcommand resolves its server the same way when
-`--server` is absent: `$SASHIKO_SERVER`, then that cwd
-`Settings.toml`, then `http://127.0.0.1:8080`.  The source
-tree's own `Settings.toml` names port 8080 on `::`, so a
-`cargo run` from there targets `http://[::1]:8080`.
+`--server` is absent: `$SASHIKO_SERVER`, then the resolved
+settings file, then `http://127.0.0.1:8080`.  A settings
+file that exists but fails to parse aborts the CLI before any
+command runs.  The source tree's own `Settings.toml` names
+port 8080 on `::`, so a `cargo run` from there targets
+`http://[::1]:8080`.
 
 ## Confirming a submit landed
 
