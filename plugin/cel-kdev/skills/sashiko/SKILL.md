@@ -54,13 +54,18 @@ and the wording for each outcome.
 
 ## CRITICAL: Do not run lore_search for sashiko output
 
-By default `reply_all = false` in the bot's
-`email_policy.toml`, so sashiko does not post reviews to
-public mailing lists.  `lore_search` with
-`from_patterns=["sashiko"]` or subject searches for the
-bot's prose will return nothing for most subsystems -- do
-not run one "to confirm" either.  Go directly to the
-backend API.
+Whether a review reaches a list is a per-list policy choice
+in `projects/linux/mailing_lists.toml` (in the sashiko repo):
+the `[defaults]` block sets `reply_to = []`, and each list
+block names its own recipients.  Many lists opt in to
+`["author", "list"]`, but others mail the review to the
+author or a `cc` set alone.  linux-nfs, for one, only CCs its
+maintainers, so its reviews never appear on lore.
+`lore_search` with `from_patterns=["sashiko"]` or subject
+searches for the bot's prose are therefore unreliable, and
+an empty result proves nothing -- do not run one "to
+confirm" either.  Go directly to the backend API, which
+holds every review whatever the mail policy.
 
 ## CRITICAL: Do not fetch the web UI URLs
 
@@ -384,11 +389,19 @@ the `received_parts` check that catches a fragmented series.
 
 ## Email delivery policy
 
-Defaults in `email_policy.toml` (in the `sashiko-dev/sashiko`
-repo) are silent; per-subsystem blocks keyed by mailing-list
-address override.  An absent list-visible review is not a
-missing review -- check the backend API before concluding
-the series was not reviewed.
+The policy file is `projects/<project>/mailing_lists.toml`
+in the `sashiko-dev/sashiko` repo (the older
+`email_policy.toml` name is remapped to it).  The
+`[defaults]` block is silent: `reply_to = []`,
+`positive_review = "none"`, `mute_all = false`,
+`embargo_hours = 0`.  A block keyed by mailing-list address
+overrides any of them; `reply_to` takes `"author"`,
+`"list"`, and `"recipients"`, and a block with `cc` but no
+`reply_to` mails only those addresses.  A review with no
+findings is mailed only where `positive_review` is set.  An
+absent list-visible review is not a missing review -- check
+the backend API before concluding the series was not
+reviewed.
 
 ## Interpreting reviews
 
@@ -512,9 +525,12 @@ review state. The stored status is `"Reviewed"`; while
 `"Embargoed"` to a caller without maintainer standing on the
 series and empties `reviews[]`; `failed_reason` is null. The
 same mask applies to each `patches[].status`. The embargo
-comes from the mailing list's `embargo_hours` (typically a
-day) and holds back findings so the subsystem's maintainers
-see them first. A review that completes with zero findings is
+comes from `embargo_hours` in that same policy file: the
+lowest value among the matched list blocks wins, preferring
+a block whose `subject_prefixes` match, and the `[defaults]`
+value applies only when no matched block sets one.  Lists
+that set it use a day.  It holds back findings so the
+subsystem's maintainers see them first. A review that completes with zero findings is
 released by a worker that runs every few seconds, so a
 patchset that still reads `"Embargoed"` more than a minute
 after its last part finished has findings waiting behind the

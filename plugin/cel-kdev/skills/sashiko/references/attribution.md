@@ -18,8 +18,9 @@ improvement rather than reporting a defect.
 The `Closes:` URL is the SPA route, fragile but the only
 canonical reference when the review never reached a public
 list.  Prefer a `lore.kernel.org/r/<bot-message-id>` URL
-when sashiko's `email_policy.toml` routes reviews to the
-destination list (i.e., `reply_all = true` for that block).
+when the list's block in sashiko's
+`projects/linux/mailing_lists.toml` names `"list"` in its
+`reply_to`, so the review was mailed to the list.
 
 Avoid `Reviewed-by:` and `Co-developed-by:` for the bot;
 these are routinely stripped by maintainers and overstate
