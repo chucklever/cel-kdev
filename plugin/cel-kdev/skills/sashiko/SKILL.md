@@ -95,9 +95,20 @@ Base URL: `https://sashiko.dev`
 | `/api/stats`, `/api/stats/reviews`  | Aggregate metrics                                 |
 
 The `msgid` is the patchset cover-letter Message-ID (patch 0
-of a series), URL-encoded.  The `part=<n>` in web-UI URLs is
-a `part_index` used by the SPA; the API does not take it as
-a query parameter.
+of a series), URL-encoded.  The `id` parameter is
+polymorphic: an integer is read as the numeric patchset id,
+a value containing `-` but no `@` as the patchset's URL slug,
+and anything else as a Message-ID, with or without angle
+brackets.  A Message-ID with no `@` is therefore mistaken
+for a slug and 404s.  The `part=<n>` in web-UI URLs is a
+`part_index` used by the SPA; the API does not take it as a
+query parameter.  `patches[]` is paginated: `per_page`
+(alias `limit`) is capped at 100, so a series longer than
+that needs `page=2` to see the rest.  `/api/review` takes
+`id=<review id>` or `patchset_id=<numeric id>`.  A private
+instance authenticates with an `Authorization: Bearer
+<token>` header on the same routes; the public instance
+needs none.
 
 ### Patchset JSON shape
 
