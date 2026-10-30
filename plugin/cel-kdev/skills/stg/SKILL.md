@@ -250,6 +250,22 @@ reorders). Before running this, read
 choosing `<upstream-ref>`, reading a patch that survives the
 clean, and the unapplied-patch trap.
 
+Decide "upstream has it" from the refs, never from the
+trailers: `git fetch <remote>`, then `git branch -r
+--contains $(stg id <patch>)`. A hit is conclusive. A miss
+is not: every `stg refresh` or `stg edit` gives the patch a
+new SHA, so an earlier version may already be on the
+remote. If `stg log <patch>` shows entries after the push,
+compare content read-only with
+`git cherry -v <upstream-ref> HEAD $(stg id {base})`: a `-`
+line is an applied patch whose diff is already upstream
+under another SHA, a `+` line is not. Decide here; the
+re-derivation above is the retirement itself, not a
+probe. The user's `Signed-off-by:` and a
+`Link:` trailer prove nothing either way: `stgit.autosign`
+and `b4 am -l` stamp both at intake, so a patch pulled in
+only for review carries both.
+
 ## Combining branches: there is no stg merge
 
 StGit has no `stg merge`: the stack is a linear sequence of
@@ -594,8 +610,17 @@ it to escape this error. `stg rebase` alone has a safe
 escape: `--autostash` (`stgit.autostash` makes it the
 default).
 
-General rule: to route a change into a specific patch,
-`stg goto <patch>` FIRST, then edit and refresh. A
+General rule: decide the destination before editing. For a
+file edit bound for an *applied* patch, edit at the current
+top and fold it with `stg refresh -p <patch> -- <file>`
+after the overlap check (see "Folding into an applied patch
+with `stg refresh -p`"; the check reads patch commits, not
+the worktree, so it may follow the edit but must precede
+the refresh). `stg goto <patch>` FIRST, then edit and
+refresh, when the target is unapplied or the task also
+needs the stack top at or below the target (a patch to add
+there, patches above to leave popped). A message-only
+change is `stg edit <patch>` from wherever the stack sits. A
 `stg refresh` on the wrong top does not warn -- it silently
 folds the change into whatever patch is top -- so confirm
 `stg top` names the target before every refresh. A stray
@@ -603,21 +628,64 @@ refresh, if it was the last operation, reverses with
 `stg undo` (un-folding into a `refresh-temp` patch; see the
 checkout/restore pitfall).
 
-When the worktree is already dirty and the change must be
-routed (note `stg refresh` itself is exempt from the
-clean-worktree check, which is why the first case needs no
-move):
+Route by target, whether or not the worktree is already
+dirty (`stg refresh` itself is exempt from the
+clean-worktree check, which is why the first two cases need
+no move):
 
 - Target patch is already top -> just `stg refresh`, scoped
   with a pathspec when the worktree also holds changes that
   do not belong (see "Unintended files in `stg refresh`").
-- A *different* patch is the target -> move while keeping
-  the dirty changes, then confirm `stg top` before
+- A different *applied* patch is the target ->
+  `stg refresh -p <patch> -- <file>` after the overlap
+  check; see "Folding into an applied patch with
+  `stg refresh -p`".
+- An *unapplied* patch is the target, or the general rule's
+  goto case applies -> move while
+  keeping the dirty changes, then confirm `stg top` before
   refreshing. Either `stg goto -k <patch>` (native; aborts
   without moving if the changes will not apply at the
   destination), or `git stash` / goto / `git stash pop`
   (safe on an stg branch; the pop may conflict against the
   new position, so resolve it first).
+
+**Folding into an applied patch with `stg refresh -p`**:
+Record `stg top`, then run the overlap check from "Editing a
+non-top patch cascades conflicts on re-push"
+(`stg diff -r <target>..<top> -- <file>`). If the
+intervening patches do not touch the region,
+`stg refresh -p <patch> -- <file>` folds the edit in. The
+stack top stays where it was: `-p` names the target, so the
+silent wrong-top fold cannot happen, and there is no return
+trip to get wrong (see "`stg push -a` overshoots"). It is
+not free: `-p` pops and re-pushes every patch above the
+target internally, so files those patches touch are
+rewritten on disk and their freshness snapshots go stale
+(see "File-edit cache stale after stack ops"); the edit is
+already in the patch by then, so the re-read falls only on
+a file edited again afterwards. An overlapping change hits
+the same cascade a goto edit would; if the check shows
+overlap, price it with the user as that pitfall says. `-p`
+also accepts an unapplied target, but it aborts on any
+merge difficulty there, so goto is the reliable route for
+one.
+
+A conflicted `-p` halts with a `refresh (CONFLICT)` entry
+last in `stg log`: the target and `refresh-temp` are
+applied with markers in the worktree, and the patches that
+were above the target are popped. `stg refresh --help`
+suggests `stg squash` for this state: never take it. Back
+it out with a single `stg undo --hard` (a plain `stg undo`
+is refused while the markers stand). That re-pushes the
+whole stack and leaves `refresh-temp` on the old top still
+holding the edit, the state the "Already refreshed" bullet
+handles: route it with `stg goto`, or
+`stg delete refresh-temp` only to discard the edit. A
+second `stg undo` also discards it. If you resolve the
+markers instead, reapply with `stg goto <recorded-top>`,
+not `stg push -a`. If instead `stg top` names a patch that
+was above the target, the fold succeeded and the re-push
+hit the cascade; resolve per "Merge conflict resolution".
 
 **File-edit cache stale after stack ops**: Any stg command that
 moves HEAD or rewrites a patch's tree (`push`, `pop`, `goto`,
@@ -626,7 +694,18 @@ moves HEAD or rewrites a patch's tree (`push`, `pop`, `goto`,
 files on disk. Per-file freshness snapshots held by editing
 tools can go stale; the next edit may fail with "File has
 been modified since read." Re-read the file before the next
-edit.
+edit. Each re-read puts the whole file back into context, so
+do not walk the stack just to reach a file: `stg refresh -p`
+(see "Folding into an applied patch with `stg refresh -p`")
+rewrites the same files a goto round trip would, but it
+spares the two moves, and the edit is in the patch before
+the rewrite, so no re-read is needed to reach the file. A
+rename (`stg mv`) has the same cost: the renamed path has no
+freshness snapshot, so the first edit there needs a full
+read. When a task both renames and edits a file, rename
+first, fold the staged rename with `stg refresh --index`
+(see "Dirty index guard"), then read, edit, and refresh
+again.
 
 **Never pipe a mutating stg command**: pipe only the
 read-only commands -- `series`, `show`, `log`, `diff`,

@@ -36,14 +36,17 @@ only a trailer, `stg edit -s <patch>` appends it without
 touching patch content; `stg refresh -s` does the same for
 the top patch but also folds the worktree into it.
 
-`stg refresh -p` requires `<patch>` to be applied, and it
-rewrites every patch above it: a change adjacent to lines
-those patches touch fans out into the conflict cascade
-described in "Editing a non-top patch cascades conflicts on
-re-push" in SKILL.md, which asks you to price that cost with
-the user first. The default route stays `stg goto <patch>`,
-edit, refresh; reach for `-p` only when the stack position
-must not move.
+`stg refresh -p` on an applied `<patch>` pops and re-pushes
+every patch above it: a change adjacent to lines those
+patches touch fans out into the conflict cascade described
+in "Editing a non-top patch cascades conflicts on re-push"
+in SKILL.md, which asks you to price that cost with the user
+first. It is the default route for a file edit bound for an
+applied patch (see "Folding into an applied patch with
+`stg refresh -p`" in SKILL.md). `-p` also accepts an
+unapplied patch but aborts on any merge difficulty there,
+so `stg goto <patch>`, edit, refresh is the reliable route
+for an unapplied target or when the stack must move anyway.
 
 ## Combining patches
 
