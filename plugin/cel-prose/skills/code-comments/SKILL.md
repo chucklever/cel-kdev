@@ -225,7 +225,9 @@ comment outside this list still has to pass the gate.
   all kernel prose.
 - **Sentence case, ASCII, single blank between sentences.**
 - **Wrap comment text** to the width the surrounding file uses,
-  measured with `fmt`. The kernel's is `fmt -g 74 -w 74`.
+  and refill it with `fmt`. The kernel's is 80 columns minus the
+  comment's indentation and the ` * ` prefix (`fmt -g 77 -w 77` at
+  column 0; see references/kernel.md for the formula).
 - **Tail comments follow the project.** The kernel forbids them;
   other codebases use them idiomatically for short notes. Anything
   longer than a few words reads better as a freestanding comment
@@ -482,7 +484,7 @@ the procedure; do not hand wrap prose there.
   format.
 - [references/kernel.md](references/kernel.md) -- the Linux kernel
   overlay: kernel-doc grammar and which symbols require it, the
-  74-column wrap, the tail-comment prohibition, and the sources
+  wrap width formula, the tail-comment prohibition, and the sources
   behind the always-comment floor.
 - [references/documentation.md](references/documentation.md) --
   the official kernel guidance, quoted: coding-style S8, kernel-doc

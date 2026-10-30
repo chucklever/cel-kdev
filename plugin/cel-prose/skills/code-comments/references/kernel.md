@@ -10,9 +10,19 @@ kernel's own documents, see
 
 The two SKILL.md defers to the project on, decided here:
 
-- **Wrap** comment text with `fmt -g 74 -w 74` -- 80 columns minus the
-  ` * ` prefix -- when writing a comment, and again when an edit leaves
-  a line of the block short of that width or over it. An edit that
+- **Wrap** comment text to 80 columns minus the comment's indentation
+  (a tab counts 8) minus 3 for the ` * ` prefix, when writing a
+  comment, and again when an edit leaves a line of the block short of
+  that width or over it. `fmt -w N` caps each output line at N
+  characters before the prefix goes back on, so a comment at column
+  0 takes `fmt -g 77 -w 77`; one tab deep, `fmt -g 69 -w 69`; two
+  tabs deep, `fmt -g 61 -w 61`. The formula decides the width.
+  Before running `fmt`, check it against a comment line in the same
+  block or function that already runs to column 80: its text width
+  should equal the figure you computed, which catches a miscounted
+  tab. Neighbors wrapped narrower than the formula are not a reason
+  to wrap narrower; a function with no other comment skips the
+  check. An edit that
   keeps every line's length does not reflow lines it did not touch.
   Strip the prefix, feed `fmt` one prose paragraph at a time, and
   re-add the prefix. A kernel-doc brief line, each `@param`,
