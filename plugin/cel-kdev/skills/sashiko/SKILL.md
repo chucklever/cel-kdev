@@ -278,9 +278,13 @@ ending `-0-<hash>@...` is itself the cover id.
 
 When the sashiko source is checked out locally (typically
 at `~/src/sashiko/`), prefer the `sashiko-cli` wrapper over
-hitting the JSON API directly.  Subcommands are stable,
-default output is human-readable, and `--format json`
-returns the same shape as the Backend API above.  Every
+hitting the JSON API directly.  Subcommands are stable and
+default output is human-readable.  `show --format json`
+prints the `/api/patch` body, which carries every field of
+the `/api/patchset` shape above plus the run logs, with the
+`/api/review_log` output added under a `review` key once the
+patchset reaches a final status; so the fields named below
+are all there, and so is more.  Every
 subcommand except the two one-shot reviews (`sashiko-cli
 local`, `sashiko review`) needs a running daemon.
 
@@ -332,8 +336,8 @@ landed" in references/submitting.md), not the URL.
 
 | Command | Purpose |
 | ------- | ------- |
-| `sashiko-cli show <id>` | Print the review for a patchset (numeric id, or `latest`) |
-| `sashiko-cli list [filter]` | List patchsets (`pending`, `failed`, list-name, etc.) |
+| `sashiko-cli show <id>` | Print the review for a patchset (numeric id, or `latest`).  `--watch` re-polls every 2 s until a final status, which is the right form for a background poll |
+| `sashiko-cli list [filter]` | List patchsets.  The filter is a subject-or-author substring, or one of `author:`, `subject:`, `date:`, `subsystem:` followed by a value.  There is no status keyword: the help text's `pending` and `failed` examples match only subjects and authors containing those words |
 | `sashiko-cli status` | Daemon status and aggregate counts |
 | `sashiko-cli submit <input>` | Queue a patch for review. Only `--type mbox` ships patch content; the commit and range forms send a bare ref the daemon resolves in *its own* clone, so they review something else without failing. For a lore thread, `--type thread` with a bare Message-Id (not a URL). See "Submitting a patch" |
 | `sashiko-cli local [<input>]` | Run a one-shot review in the local tree without enqueuing (defaults to `HEAD`).  Ignores `--server`; it cannot target a remote instance.  The review is a full LLM pass that routinely outruns a foreground shell call, and its stdout is the only copy of the result -- nothing is stored, so a timed-out run forfeits the paid review.  Always start it with the shell tool's background mode (`run_in_background`), never a shell `&` or a raised foreground timeout, with output redirected to a file outside the repo (the session scratchpad, when one is provided), and read that file when the run exits |
