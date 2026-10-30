@@ -224,20 +224,23 @@ tree's own `Settings.toml` names port 8080 on `::`, so a
 
 ## Confirming a submit landed
 
-The poll key varies by server version.  Capture the
-`sashiko-inject-<ts>-<rand>@sashiko.local` ID that `submit`
-prints, but poll the mbox's own Message-Id first: some
-versions rewrite the group `api-submit` to `manual` and key
-the record on that id, and the inject ID 404s there forever.
-Others (0.3.2 among them) key the record on the inject ID
-and the mbox Message-Id 404s instead.  Poll
-`/api/patchset?id=<id>` with the id stripped of its angle
-brackets -- sashiko trims them on ingest and the lookup is
-an exact match, so a raw captured id 404s until you strip
-them.  Each recipe above leaves the stripped mbox id in
-`$POLLID`.  On a 404 for it, poll the inject ID before
-concluding anything.  There is no version probe worth
-running; the two polls are the detection.
+The poll key depends on how many patches the mbox carried.
+`submit --type mbox` prints an inject ID of the form
+`sashiko-inject-<ts>-<rand>@sashiko.local`; capture it.  A
+single-patch mbox is keyed on the patch's own Message-Id,
+and the inject ID 404s for it forever.  A multi-patch mbox
+is keyed on the inject ID, and the cover's own Message-Id
+404s instead, though any part's Message-Id also resolves,
+since the lookup falls back to the patches table.  (Older
+servers keyed differently; on one, poll whichever id the
+other form uses.)  Poll `/api/patchset?id=<id>`; the lookup
+tries the id with and without angle brackets, so either
+spelling works, but the recipes above leave the stripped
+mbox id in `$POLLID` for the single-patch case.  A remote or
+range submit prints the ref itself as its ID and creates a
+`Fetching` placeholder at once, so that lookup answers 200
+with status `Fetching` rather than 404 until the daemon has
+pulled the series.
 
 When both 404 after a submit that exited 0, read the stored
 key back rather than declaring the message dropped in
@@ -257,9 +260,10 @@ field is the id to poll with.  The same JSON carries
 pair.  Only when the patchset is absent from `list` as well
 was the message dropped in parsing.
 
-`/api/stats` lags.  It reported `patchsets: 39` while a
-direct `/api/patchset` lookup returned the record just
-ingested.  Do not read the counter as an empty queue.
+`/api/stats` lags: the daemon refreshes those counters on a
+60-second loop, so a direct `/api/patchset` lookup returns a
+record the counter has not yet counted.  Do not read the
+counter as an empty queue.
 
 For a series, compare `received_parts` against `total_parts`.
 Both are fields of the same `/api/patchset` response, so the
