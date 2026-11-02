@@ -127,6 +127,36 @@ documentation is ordinary prose and does follow them.
   runs. Do not
   bullet-ize reasoning that already reads clearly, and do not
   restructure prose that is already clear.
+- One paragraph, one point. A reader skims a dense block and
+  misses the step that mattered; a paragraph is the unit a
+  reader takes in at once, and the sentence rule above does not
+  save a paragraph that stacks eight short sentences about
+  three different things. Under roughly six sentences or 120
+  words, leave the paragraph as it stands, drafting or editing.
+  Past that, give it a second read: count the topics it covers.
+  One topic, however long the argument runs, stays as it is;
+  cutting it mid-argument leaves a fragment that opens on a
+  pronoun or a dangling "so." Two or more topics, break at the
+  seam where the topic turns. The seams are the turn from the
+  symptom to its cause, from the cause to the fix, and from
+  what this change does to what it leaves for later, in
+  whatever artifact the argument runs; in a reply, also the
+  turn from one reviewer's point to the next. Let the first
+  sentence of the new paragraph name what the paragraph is
+  about. Where a sibling skill is loaded, the breaks its
+  structure prescribes stand at any length: the commit
+  message's why paragraph then its what paragraph, a block
+  comment's line budget, a cover letter's ban on a paragraph
+  per patch. A reply has no sibling; the seam list above is
+  the whole rule. Do not fragment either: a one-sentence
+  paragraph that bears the conclusion is fine, but two or more
+  in a row have dropped the step that joined them. Put that
+  step back as a content sentence, the fact or mechanism the
+  first paragraph established and the second depends on, not a
+  transition such as "This means" or "Given that," and fold
+  them into one paragraph. A tone edit or the pronoun walk
+  does not re-paragraph. The target is a reader who can stop
+  at any paragraph break and know what was established.
 - Do not announce what the next sentences will list ("Two defects
   remain.", "Three things changed.", "There are two cases."),
   whether the announcement opens the paragraph or sits inside it.
