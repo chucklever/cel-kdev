@@ -20,7 +20,7 @@ when stg is active on the branch.**
 
 | Prohibited | Why | Replacement |
 | ---------- | --- | ----------- |
-| `b4 am <msgid>` | Runs `git am`, which moves HEAD behind stg's back | `b4 am -l -o /tmp/series.mbx <msgid>` then `stg import -M /tmp/series.mbx`; a maintainer intake adds a step after the import (see "Applying patches from lore") |
+| `b4 am <msgid>` | Runs `git am`, which moves HEAD behind stg's back | `b4 am -l -o /tmp -n series <msgid>` then `stg import -M /tmp/series.mbx`; a maintainer intake adds a step after the import (see "Applying patches from lore") |
 | `b4 trailers -u` | Rebases commits to insert collected tags, breaking stg metadata | Avoid; run `stg repair` immediately after if unavoidable |
 
 Check whether stg is active before choosing a command path.
@@ -52,7 +52,7 @@ before running `b4 send` or `b4 prep --format-patch`.
 | ---- | ------- |
 | Apply a series by message-id | `b4 am <msgid>` |
 | Apply a series, write mbox only | `b4 am -o <dir> <msgid>` |
-| Apply as stg patches | `b4 am -l -o /tmp/series.mbx <msgid>` then `stg import -M /tmp/series.mbx` |
+| Apply as stg patches | `b4 am -l -o /tmp -n series <msgid>` then `stg import -M /tmp/series.mbx` (`-o` takes a directory, `-n` the file name without `.mbx`) |
 | Cherry-pick specific patches (1-indexed, comma-separated, ranges ok) | `b4 am -P 1-2,4 <msgid>` |
 | Show series diff between versions | `b4 diff <msgid>` |
 | Retrieve thread as mbox | `b4 mbox <msgid>` |
