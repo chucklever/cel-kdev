@@ -20,7 +20,7 @@ when stg is active on the branch.**
 
 | Prohibited | Why | Replacement |
 | ---------- | --- | ----------- |
-| `b4 am <msgid>` | Runs `git am`, which moves HEAD behind stg's back | `b4 am -l -o /tmp/series.mbx <msgid>` then `stg import -M /tmp/series.mbx`; a maintainer intake adds a step between the two (see "Applying patches from lore") |
+| `b4 am <msgid>` | Runs `git am`, which moves HEAD behind stg's back | `b4 am -l -o /tmp/series.mbx <msgid>` then `stg import -M /tmp/series.mbx`; a maintainer intake adds a step after the import (see "Applying patches from lore") |
 | `b4 trailers -u` | Rebases commits to insert collected tags, breaking stg metadata | Avoid; run `stg repair` immediately after if unavoidable |
 
 Check whether stg is active before choosing a command path.
@@ -57,9 +57,9 @@ before running `b4 send` or `b4 prep --format-patch`.
 | Show series diff between versions | `b4 diff <msgid>` |
 | Retrieve thread as mbox | `b4 mbox <msgid>` |
 
-The stg-import row is two steps, but a maintainer intake
-interposes a third between them. Read "The maintainer intake
-edit" below before importing.
+The stg-import row is two steps, but a maintainer intake adds
+a third after the import. Read "The maintainer intake edit"
+below before importing.
 
 `<msgid>` can be a Message-Id, a lore URL, or a lore
 search query.
@@ -79,24 +79,23 @@ Keep the mbox as a file rather than piping `b4 am` straight
 into `stg import`. An import that conflicts has to be retried
 as `stg import -M -3 /tmp/series.mbx` (see the
 `stg import -M` conflicts pitfall below), and a pipeline has
-already consumed the mbox by then. The intake edit below
-needs a file to rewrite in place for the same reason.
+already consumed the mbox by then.
 
 ### The maintainer intake edit
 
 When the series is one you will carry in your own tree, a
-third step goes between `b4 am` and `stg import`: an
-in-place edit of the mbox that removes
-`Cc: stable@vger.kernel.org` from the commit-message region
-only, leaving the `Cc:` delivery header and the diff
-untouched. The command that performs it is local to the
-maintainer's setup: ask which command to run, do not
-substitute an ad-hoc `sed` rewrite, and do not `stg import`
-until the edit has been made and verified. Read
-[references/intake.md](references/intake.md) for the
-scoping, the copy-and-diff check, and what a wrong edit
-looks like. A series you are applying only to read or test
-needs no such edit; import the mbox as written.
+third step follows `stg import`: an edit of each imported
+patch's commit message that removes the
+`Cc: stable@vger.kernel.org` trailer and changes nothing
+else. Import the mbox as written; do not edit it. The command
+that performs the step runs on stg patches, not on an mbox,
+and is local to the maintainer's setup: ask which command to
+run, and do not substitute an ad-hoc `sed` or `stg edit`
+rewrite. Pass it every patch the import created, not only the
+top one. Read [references/intake.md](references/intake.md)
+for the scoping, the check, and what a wrong edit looks like.
+A series you are applying only to read or test needs no such
+edit.
 
 ## Sending patch series
 
